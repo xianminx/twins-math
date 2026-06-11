@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>奥数大冒险</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, #1E4630 0%, transparent 60%),
+    linear-gradient(180deg, #0A1F13 0%, #081A10 55%, #061309 100%);
+  color: #F7EFD9;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 60px 20px 80px;
+}
+.eyebrow { font-size: 13px; letter-spacing: .35em; color: #8FBF6F; text-indent: .35em; }
+h1 {
+  font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif;
+  font-size: clamp(44px, 10vw, 64px); font-weight: 400; margin-top: 12px;
+  color: #FFD862; text-shadow: 0 0 32px rgba(255,216,98,.35), 0 3px 0 rgba(0,0,0,.4);
+}
+.tagline { color: #A8C4A0; font-size: 15px; margin-top: 10px; text-align: center; line-height: 1.8; }
+.chapters { display: grid; gap: 16px; margin-top: 44px; width: 100%; max-width: 440px; }
+.chapter {
+  display: flex; align-items: center; gap: 16px; text-decoration: none;
+  background: linear-gradient(160deg, #234430 0%, #122A1B 100%);
+  border: 2px solid #3A6647; border-radius: 18px; padding: 20px 22px;
+  color: #F7EFD9; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.chapter:hover { transform: translateY(-3px); border-color: #FFD862; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.chapter:focus-visible { outline: 3px solid #FFD862; outline-offset: 3px; }
+.chapter .icon { font-size: 38px; }
+.chapter .name { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 22px; color: #FFD862; }
+.chapter .desc { font-size: 13px; color: #8FAF8A; margin-top: 4px; line-height: 1.6; }
+.chapter.locked { opacity: .45; border-style: dashed; pointer-events: none; }
+.chapter.locked .name { color: #A8C4A0; }
+footer { margin-top: 56px; font-size: 12px; color: #5A7A5C; }
+</style>
+</head>
+<body>
+  <div class="eyebrow">五年级 · 通关学奥数</div>
+  <h1>奥数大冒险</h1>
+  <p class="tagline">每个知识点都是一片大陆，每道难题都是一只怪物。<br>玩着玩着，奥数就会了。</p>
+
+  <nav class="chapters">
+    <a class="chapter" href="geometry-forest.html">
+      <span class="icon">🌲</span>
+      <span>
+        <span class="name">第一章 · 几何森林</span>
+        <span class="desc" style="display:block">割补法 · 等底等高 · 等积变形 · 阴影面积 Boss 战</span>
+      </span>
+    </a>
+    <div class="chapter locked" aria-disabled="true">
+      <span class="icon">⛰️</span>
+      <span>
+        <span class="name">第二章 · 行程峡谷</span>
+        <span class="desc" style="display:block">相遇 · 追及 · 流水行船 —— 修建中</span>
+      </span>
+    </div>
+    <div class="chapter locked" aria-disabled="true">
+      <span class="icon">🏰</span>
+      <span>
+        <span class="name">第三章 · 数论王国</span>
+        <span class="desc" style="display:block">奇偶 · 整除 · 质数密码锁 —— 修建中</span>
+      </span>
+    </div>
+  </nav>
+
+  <footer>奥数大冒险 · 游戏化奥数教材实验</footer>
+</body>
+</html>
