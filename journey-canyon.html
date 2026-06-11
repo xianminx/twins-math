@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行程峡谷 · 奥数大冒险</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --rock-950: #1A0C06;
+  --rock-900: #241107;
+  --rock-700: #4A2415;
+  --sand-500: #8A4A28;
+  --clay-300: #E89B6B;
+  --gold: #FFC95E;
+  --gold-dim: #C9943B;
+  --parchment: #F7EFD9;
+  --parchment-deep: #EDE2C4;
+  --ink: #2E2A20;
+  --bark: #6B4A2F;
+  --berry: #E4604E;
+  --river: #3E8E9E;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--rock-950);
+  color: var(--parchment);
+  overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+.canyon-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, #6B3318 0%, transparent 60%),
+    linear-gradient(180deg, #38180B 0%, #241107 55%, #160A04 100%);
+}
+.canyon-bg svg { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; }
+.ember-dot {
+  position: fixed; width: 5px; height: 5px; border-radius: 50%;
+  background: #FFB46B; box-shadow: 0 0 12px 4px rgba(255, 180, 107, .4);
+  z-index: 1; pointer-events: none; opacity: 0;
+  animation: drift 11s ease-in-out infinite;
+}
+@keyframes drift {
+  0%   { opacity: 0; transform: translate(0, 0); }
+  15%  { opacity: .85; }
+  50%  { opacity: .45; transform: translate(30px, -60px); }
+  80%  { opacity: .8; }
+  100% { opacity: 0; transform: translate(-18px, -120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ember-dot { display: none; }
+  * { animation-duration: .01s !important; transition-duration: .01s !important; }
+}
+
+.screen { position: relative; z-index: 2; min-height: 100vh; display: none; }
+.screen.active { display: block; }
+
+#screen-map { padding: 28px 16px 60px; max-width: 560px; margin: 0 auto; }
+.lobby-row { margin-bottom: 10px; }
+.lobby-link {
+  display: inline-block; text-decoration: none;
+  background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.18);
+  color: var(--parchment); border-radius: 10px; padding: 8px 14px; font-size: 14px;
+}
+.map-header { text-align: center; margin-bottom: 6px; }
+.map-eyebrow { font-size: 13px; letter-spacing: .35em; color: var(--clay-300); text-indent: .35em; margin-bottom: 10px; }
+.map-title {
+  font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif;
+  font-size: clamp(40px, 9vw, 56px); line-height: 1.1; font-weight: 400;
+  color: var(--gold);
+  text-shadow: 0 0 32px rgba(255, 201, 94, .35), 0 3px 0 rgba(0,0,0,.4);
+}
+.map-sub { color: #D8B49A; font-size: 14px; margin-top: 8px; }
+.hud-coins {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(255, 201, 94, .12); border: 1.5px solid rgba(255, 201, 94, .4);
+  border-radius: 999px; padding: 6px 16px; margin-top: 16px;
+  font-weight: 700; color: var(--gold); font-size: 15px;
+}
+.map-path-wrap { position: relative; margin: 26px auto 0; max-width: 420px; }
+.map-path-svg { width: 100%; height: auto; display: block; }
+.map-node {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 78px; height: 78px; border-radius: 50%;
+  border: 3px solid var(--sand-500);
+  background: radial-gradient(circle at 35% 30%, #6B3A20, #2A150C);
+  color: var(--parchment); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.map-node:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.08); }
+.map-node:disabled { cursor: not-allowed; filter: grayscale(.85) brightness(.6); }
+.map-node.boss { width: 96px; height: 96px; border-color: var(--gold-dim); }
+.map-node.cleared { border-color: var(--gold); box-shadow: 0 0 22px rgba(255,201,94,.35), 0 6px 18px rgba(0,0,0,.5); }
+.map-node .n-icon { font-size: 24px; line-height: 1; }
+.map-node.boss .n-icon { font-size: 32px; }
+.map-node .n-name { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 12px; margin-top: 2px; }
+.map-node .n-stars { font-size: 10px; letter-spacing: 1px; color: var(--gold); height: 12px; }
+.map-legend { text-align: center; margin-top: 30px; color: #B08A6E; font-size: 13px; line-height: 1.9; }
+.deck-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.skill-card {
+  background: linear-gradient(160deg, #5A2D18, #2A150C);
+  border: 1.5px solid var(--sand-500); border-radius: 10px;
+  padding: 8px 14px; font-size: 13px; color: var(--clay-300);
+  display: flex; align-items: center; gap: 7px;
+}
+.skill-card.locked { opacity: .35; border-style: dashed; }
+.reset-link { background: none; border: none; color: #8A5A3E; font-size: 12px; text-decoration: underline; margin-top: 26px; }
+
+#screen-level { padding: 18px 14px 80px; max-width: 720px; margin: 0 auto; }
+.level-hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.btn-back {
+  background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.18);
+  color: var(--parchment); border-radius: 10px; padding: 8px 14px; font-size: 14px;
+}
+.level-title-box { text-align: center; flex: 1; min-width: 0; }
+.level-title { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 22px; color: var(--gold); }
+.level-sub { font-size: 12px; color: #C9947A; margin-top: 2px; }
+
+.guide-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.guide-avatar {
+  flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #FFE0B0, #E8A35C 70%, #9C6420);
+  box-shadow: 0 0 20px rgba(255,201,94,.5);
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+  animation: bob 3.2s ease-in-out infinite;
+}
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.guide-bubble {
+  position: relative; background: var(--rock-700); border: 1.5px solid #6B3A20;
+  border-radius: 14px; border-top-left-radius: 4px; padding: 13px 16px;
+  font-size: 15px; line-height: 1.75; color: #F5E8DC; flex: 1;
+}
+.guide-bubble strong { color: var(--gold); }
+.guide-name { font-size: 11px; color: var(--clay-300); letter-spacing: .2em; margin-bottom: 3px; }
+
+.puzzle-panel {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 21px, rgba(120,100,60,.07) 21px 22px),
+    repeating-linear-gradient(90deg, transparent 0 21px, rgba(120,100,60,.07) 21px 22px),
+    linear-gradient(168deg, var(--parchment), var(--parchment-deep));
+  border-radius: 16px; padding: 20px 16px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.55), inset 0 0 0 1px rgba(120,100,60,.25);
+  color: var(--ink);
+}
+.puzzle-panel .svg-wrap { display: flex; justify-content: center; }
+.puzzle-panel svg { max-width: 100%; height: auto; touch-action: none; }
+.panel-caption { text-align: center; font-size: 13px; color: #7A6F55; margin-top: 8px; }
+.area-readout {
+  text-align: center; font-family: 'ZCOOL KuaiLe', sans-serif;
+  font-size: 19px; color: var(--bark); margin-top: 6px;
+}
+.area-readout .big { font-size: 28px; color: var(--berry); }
+
+.question-box { margin-top: 18px; }
+.question-text {
+  font-size: 16.5px; font-weight: 500; line-height: 1.8; color: #FBF2E8;
+  background: rgba(255,255,255,.05); border-left: 3px solid var(--gold);
+  padding: 12px 16px; border-radius: 0 10px 10px 0;
+}
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+@media (max-width: 430px) { .choices { grid-template-columns: 1fr; } }
+.choice-btn {
+  background: linear-gradient(170deg, #5A2D18, #3A1C0E);
+  border: 2px solid #8A4A28; color: var(--parchment);
+  border-radius: 12px; padding: 14px 12px; font-size: 17px; font-weight: 700;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.choice-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--clay-300); }
+.choice-btn:disabled { cursor: default; }
+.choice-btn.correct {
+  background: linear-gradient(170deg, #3E8E5A, #2A6B41); border-color: #7FD89A;
+  box-shadow: 0 0 18px rgba(127,216,154,.4);
+}
+.choice-btn.wrong {
+  background: linear-gradient(170deg, #6B3028, #4A1F1A); border-color: var(--berry);
+  animation: shake .4s ease;
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); }
+}
+.action-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+.btn-primary {
+  background: linear-gradient(170deg, #FFC95E, #E8A35C);
+  border: none; color: #4A2808; border-radius: 12px;
+  padding: 13px 28px; font-size: 16px; font-weight: 700;
+  font-family: 'ZCOOL KuaiLe', sans-serif; letter-spacing: .08em;
+  box-shadow: 0 5px 0 #9C6420, 0 8px 20px rgba(0,0,0,.4);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C6420; }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+.btn-ghost {
+  background: rgba(255,255,255,.06); border: 1.5px dashed rgba(255,201,94,.5);
+  color: var(--gold); border-radius: 12px; padding: 12px 20px; font-size: 14.5px;
+}
+.btn-ghost:disabled { opacity: .4; cursor: not-allowed; }
+
+.boss-stage { text-align: center; margin-bottom: 14px; }
+.boss-figure { font-size: 64px; line-height: 1; display: inline-block; transition: transform .15s; }
+.boss-figure.hit { animation: bossHit .5s ease; }
+@keyframes bossHit {
+  0% { transform: translateX(0) rotate(0); filter: brightness(2); }
+  30% { transform: translateX(-10px) rotate(-6deg); }
+  60% { transform: translateX(8px) rotate(4deg); }
+  100% { transform: translateX(0); }
+}
+.hp-bar {
+  width: 240px; max-width: 80%; height: 16px; margin: 10px auto 0;
+  background: rgba(0,0,0,.5); border: 2px solid #5A4632; border-radius: 999px; overflow: hidden;
+}
+.hp-fill { height: 100%; background: linear-gradient(90deg, #7FD89A, #3E8E5A); width: 100%; transition: width .6s cubic-bezier(.2,.8,.3,1.2); }
+.boss-step-label { font-size: 12px; color: var(--gold-dim); letter-spacing: .25em; margin-top: 8px; }
+
+.modal-mask {
+  position: fixed; inset: 0; z-index: 50; display: none;
+  background: rgba(15, 6, 2, .8); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-mask.open { display: flex; }
+.modal {
+  background: linear-gradient(168deg, var(--parchment), var(--parchment-deep));
+  color: var(--ink); border-radius: 18px; padding: 26px 24px;
+  max-width: 420px; width: 100%; text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,.7);
+  animation: popIn .3s cubic-bezier(.2,.9,.3,1.3);
+}
+@keyframes popIn { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal h3 { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 24px; color: var(--bark); font-weight: 400; }
+.modal .stars-row { font-size: 38px; letter-spacing: 6px; margin: 12px 0 4px; }
+.modal .stars-row .dim { opacity: .22; }
+.modal p { font-size: 14.5px; line-height: 1.8; color: #5A5142; margin-top: 8px; }
+.modal .hint-text {
+  background: rgba(120,100,60,.1); border-radius: 10px; padding: 14px;
+  font-size: 15px; line-height: 1.8; color: var(--ink); margin-top: 12px; text-align: left;
+}
+.modal .card-unlock {
+  margin: 14px auto 0; display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(160deg, #5A2D18, #2A150C); color: var(--gold);
+  border: 1.5px solid var(--gold-dim); border-radius: 12px;
+  padding: 10px 18px; font-size: 15px; font-family: 'ZCOOL KuaiLe', sans-serif;
+}
+.modal .action-row { margin-top: 20px; }
+.coin-note { color: #9C6420; font-weight: 700; font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="canyon-bg" aria-hidden="true">
+  <svg viewBox="0 0 800 240" preserveAspectRatio="xMidYMax slice">
+    <g fill="#341A0F">
+      <path d="M0 240 L0 130 L50 130 L65 95 L130 95 L145 130 L180 130 L180 240 Z"/>
+      <path d="M250 240 L250 110 L300 110 L315 70 L390 70 L405 110 L440 110 L440 240 Z"/>
+      <path d="M540 240 L540 140 L590 140 L605 100 L665 100 L680 140 L720 140 L720 240 Z"/>
+    </g>
+    <g fill="#241107">
+      <path d="M120 240 L120 150 L170 150 L185 115 L255 115 L270 150 L310 150 L310 240 Z"/>
+      <path d="M430 240 L430 125 L485 125 L500 85 L575 85 L590 125 L630 125 L630 240 Z"/>
+      <path d="M660 240 L660 160 L710 160 L725 125 L800 125 L800 240 Z"/>
+    </g>
+    <rect y="232" width="800" height="8" fill="#10070300"/>
+  </svg>
+</div>
+
+<!-- ================= 地图 ================= -->
+<section class="screen active" id="screen-map">
+  <div class="lobby-row"><a class="lobby-link" href="index.html">⌂ 返回大厅</a></div>
+  <header class="map-header">
+    <div class="map-eyebrow">奥数大冒险 · 第二章</div>
+    <h1 class="map-title">行程峡谷</h1>
+    <p class="map-sub">传说峡谷尽头的飞鹰，守护着「风之羽」徽章。</p>
+    <div class="hud-coins">🪙 <span id="coin-count">0</span> 金币</div>
+  </header>
+
+  <div class="map-path-wrap" id="map-path-wrap">
+    <svg class="map-path-svg" viewBox="0 0 420 560" aria-hidden="true">
+      <path d="M 90 510 C 200 480, 320 460, 320 400 C 320 340, 110 350, 100 290
+               C 92 235, 310 250, 320 185 C 327 135, 220 120, 210 70"
+        fill="none" stroke="#6B4530" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 18"/>
+    </svg>
+  </div>
+
+  <div class="map-legend">
+    每关最多 ✦✦✦ ：通关 ✦ &nbsp;·&nbsp; 一次答对 ✦ &nbsp;·&nbsp; 不用提示 ✦<br>
+    答题赚金币，金币可以买提示卡
+  </div>
+
+  <div class="deck-row" id="deck-row"></div>
+  <div style="text-align:center"><button class="reset-link" id="btn-reset">重置进度</button></div>
+</section>
+
+<!-- ================= 关卡 ================= -->
+<section class="screen" id="screen-level">
+  <div class="level-hud">
+    <button class="btn-back" id="btn-back">← 地图</button>
+    <div class="level-title-box">
+      <div class="level-title" id="lv-title"></div>
+      <div class="level-sub" id="lv-sub"></div>
+    </div>
+    <div class="hud-coins" style="margin-top:0">🪙 <span class="coin-count-live">0</span></div>
+  </div>
+  <div id="level-body"></div>
+</section>
+
+<div class="modal-mask" id="hint-mask">
+  <div class="modal" role="dialog" aria-label="提示卡">
+    <h3>🪶 提示卡</h3>
+    <div class="hint-text" id="hint-content"></div>
+    <div class="coin-note" id="hint-cost-note"></div>
+    <div class="action-row"><button class="btn-primary" id="hint-close">继续闯关</button></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="win-mask">
+  <div class="modal" role="dialog" aria-label="通关结算">
+    <h3 id="win-title">闯关成功！</h3>
+    <div class="stars-row" id="win-stars"></div>
+    <p id="win-desc"></p>
+    <div class="coin-note" id="win-coins"></div>
+    <div id="win-card"></div>
+    <div class="action-row">
+      <button class="btn-ghost" id="win-map">回到地图</button>
+      <button class="btn-primary" id="win-next">下一关 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============ 存档 ============ */
+const SAVE_KEY = 'canyonSave_v1';
+const defaultSave = { coins: 4, levels: {} };
+let save = loadSave();
+function loadSave() {
+  try { return Object.assign({}, defaultSave, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
+  catch { return { ...defaultSave, levels: {} }; }
+}
+function persist() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+function setCoins(n) {
+  save.coins = Math.max(0, n); persist();
+  document.querySelectorAll('#coin-count, .coin-count-live').forEach(el => el.textContent = save.coins);
+}
+let run = null;
+
+/* ============ SVG 工具 ============ */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function label(svg, x, y, text, opts = {}) {
+  const t = el('text', {
+    x, y, 'text-anchor': opts.anchor || 'middle',
+    'font-size': opts.size || 15, fill: opts.fill || '#6B4A2F',
+    'font-weight': opts.weight || 700, 'font-family': "'Noto Sans SC', sans-serif"
+  }, svg);
+  t.textContent = text;
+  return t;
+}
+
+/* 数轴跑道 */
+function makeTrack(len, aEmoji, bEmoji, tick = 5) {
+  const W = 680, H = 180, m = 40, s = (W - 2 * m) / len;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: 'img' });
+  el('line', { x1: m, y1: 128, x2: W - m, y2: 128, stroke: '#8A6B3E', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+  for (let v = 0; v <= len; v += tick) {
+    el('line', { x1: m + v * s, y1: 122, x2: m + v * s, y2: 134, stroke: '#8A6B3E', 'stroke-width': 2 }, svg);
+    label(svg, m + v * s, 154, String(v), { size: 13, fill: '#7A6F55', weight: 500 });
+  }
+  const mk = emoji => {
+    const t = el('text', { 'text-anchor': 'middle', 'font-size': 32, y: 112 }, svg);
+    t.textContent = emoji;
+    return t;
+  };
+  const aT = mk(aEmoji), bT = mk(bEmoji);
+  const x = v => m + v * s;
+  return {
+    svg,
+    setA: v => aT.setAttribute('x', x(v)),
+    setB: v => bT.setAttribute('x', x(v)),
+    star: v => { const t = el('text', { x: x(v), y: 70, 'text-anchor': 'middle', 'font-size': 28 }, svg); t.textContent = '💥'; },
+    tag: (v, txt, fill) => label(svg, x(v), 175, txt, { size: 13, fill: fill || '#6B4A2F' })
+  };
+}
+
+/* 模拟器：t 从 0 跑到 durSim（模拟秒） */
+function simulate(durSim, onStep, onDone) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onStep(durSim); onDone(); return; }
+  const t0 = performance.now();
+  const frame = now => {
+    const t = Math.min(durSim, (now - t0) / 550);
+    onStep(t);
+    if (t < durSim) requestAnimationFrame(frame); else onDone();
+  };
+  requestAnimationFrame(frame);
+}
+
+/* ============ 通用 UI ============ */
+const body = () => document.getElementById('level-body');
+function guide(html) {
+  const row = document.createElement('div');
+  row.className = 'guide-row';
+  row.innerHTML = `
+    <div class="guide-avatar" aria-hidden="true">🐐</div>
+    <div class="guide-bubble"><div class="guide-name">向导 · 小岩羊</div>${html}</div>`;
+  return row;
+}
+function panel(svgNode, caption) {
+  const d = document.createElement('div');
+  d.className = 'puzzle-panel';
+  const w = document.createElement('div');
+  w.className = 'svg-wrap'; w.appendChild(svgNode); d.appendChild(w);
+  if (caption) {
+    const c = document.createElement('div');
+    c.className = 'panel-caption'; c.textContent = caption; d.appendChild(c);
+  }
+  return d;
+}
+function question(text, choices, correctIdx, onCorrect) {
+  const box = document.createElement('div');
+  box.className = 'question-box';
+  box.innerHTML = `<div class="question-text">${text}</div>`;
+  const grid = document.createElement('div');
+  grid.className = 'choices';
+  choices.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice-btn'; b.textContent = c;
+    b.addEventListener('click', () => {
+      if (i === correctIdx) {
+        b.classList.add('correct');
+        grid.querySelectorAll('button').forEach(x => x.disabled = true);
+        setTimeout(onCorrect, 650);
+      } else { run.wrong++; b.classList.add('wrong'); b.disabled = true; }
+    });
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+  return box;
+}
+function hintButton(hints) {
+  const b = document.createElement('button');
+  b.className = 'btn-ghost';
+  const costOf = n => [1, 1, 2][n] ?? 2;
+  const refresh = () => {
+    const n = run.hintsUsed;
+    b.textContent = n >= hints.length ? '🪶 提示卡已用完' : `🪶 提示卡（${costOf(n)} 金币）`;
+    b.disabled = n >= hints.length;
+  };
+  b.addEventListener('click', () => {
+    const n = run.hintsUsed, cost = costOf(n);
+    const content = document.getElementById('hint-content');
+    const note = document.getElementById('hint-cost-note');
+    if (save.coins < cost) {
+      content.textContent = '金币不够啦——再想想，答对题就能赚金币！';
+      note.textContent = '';
+    } else {
+      setCoins(save.coins - cost);
+      run.hintsUsed++;
+      content.innerHTML = hints[n];
+      note.textContent = `已花费 ${cost} 金币 · 这关还剩 ${hints.length - run.hintsUsed} 张提示卡`;
+      refresh();
+    }
+    document.getElementById('hint-mask').classList.add('open');
+    document.getElementById('hint-close').focus();
+  });
+  refresh();
+  return b;
+}
+function actionRow(...nodes) {
+  const r = document.createElement('div');
+  r.className = 'action-row';
+  nodes.forEach(n => n && r.appendChild(n));
+  return r;
+}
+function finishLevel() {
+  const stars = 1 + (run.wrong === 0 ? 1 : 0) + (run.hintsUsed === 0 ? 1 : 0);
+  const prev = save.levels[run.idx]?.stars || 0;
+  save.levels[run.idx] = { stars: Math.max(prev, stars) };
+  const coinGain = stars * 2;
+  setCoins(save.coins + coinGain);
+  persist();
+  const lv = LEVELS[run.idx];
+  document.getElementById('win-title').textContent = lv.winTitle || '闯关成功！';
+  document.getElementById('win-stars').innerHTML =
+    [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'dim'}">✦</span>`).join('');
+  document.getElementById('win-desc').textContent =
+    (run.wrong === 0 ? '一次答对！' : `错了 ${run.wrong} 次，没关系，记住思路。`) +
+    (run.hintsUsed === 0 ? ' 而且没用提示，真厉害！' : '');
+  document.getElementById('win-coins').textContent = `获得 🪙 ${coinGain} 金币`;
+  document.getElementById('win-card').innerHTML =
+    lv.card ? `<div class="card-unlock">🃏 解锁招式卡 ——「${lv.card}」</div>` : '';
+  document.getElementById('win-next').style.display = run.idx < LEVELS.length - 1 ? '' : 'none';
+  document.getElementById('win-mask').classList.add('open');
+}
+
+/* ================================================================
+   关卡定义
+================================================================ */
+const LEVELS = [
+/* ---------- 第 1 关：相遇桥（教学·相遇问题） ---------- */
+{
+  name: '相遇桥', sub: '教学关 · 相遇问题', icon: '🌉', card: '速度和',
+  build() {
+    const tk = makeTrack(30, '🦊', '🐰');
+    tk.setA(0); tk.setB(30);
+    tk.tag(0, '岩狐 · 每秒 3 米', '#C0392B');
+    tk.tag(30, '石兔 · 每秒 2 米', '#2471A3');
+
+    body().appendChild(guide(
+      `相遇桥长 <strong>30 米</strong>。岩狐和石兔同时从桥的两头出发，<strong>面对面</strong>走。<br>
+       按下「出发」，盯紧下面的数字——他们俩之间的距离，每秒少多少？`
+    ));
+    const pn = panel(tk.svg, '两人同时出发，相向而行');
+    const readout = document.createElement('div');
+    readout.className = 'area-readout';
+    readout.innerHTML = '准备出发……';
+    pn.appendChild(readout);
+    body().appendChild(pn);
+
+    const goBtn = document.createElement('button');
+    goBtn.className = 'btn-primary'; goBtn.textContent = '▶ 出发！';
+    const row = actionRow(goBtn);
+    body().appendChild(row);
+
+    const runSim = done => {
+      goBtn.disabled = true;
+      simulate(6, t => {
+        tk.setA(3 * t); tk.setB(30 - 2 * t);
+        readout.innerHTML =
+          `时间 ${t.toFixed(1)} 秒 ｜ 🦊 走了 ${Math.round(3 * t)} 米 ｜ 🐰 走了 ${Math.round(2 * t)} 米 ｜ 相距 <span class="big">${Math.max(0, Math.round(30 - 5 * t))}</span> 米`;
+      }, () => { goBtn.disabled = false; done && done(); });
+    };
+
+    let first = true;
+    goBtn.addEventListener('click', () => runSim(() => {
+      if (!first) return;
+      first = false;
+      tk.star(18);
+      goBtn.textContent = '🔁 再跑一遍';
+      body().appendChild(guide(
+        `看到了吗？每过 1 秒，🦊 走 3 米、🐰 走 2 米——他们俩<strong>每秒靠近 3 + 2 = 5 米</strong>！<br>
+         这个 5 叫做「<strong>速度和</strong>」。相遇时间 = 路程 ÷ 速度和 = 30 ÷ 5 = <strong>6 秒</strong>。<br>
+         换个题目考考你：`
+      ));
+      body().appendChild(question(
+        '另一座桥长 36 米，🦊 每秒走 4 米，🐰 每秒走 2 米，两人同时从两头相向出发。几秒后相遇？',
+        ['6 秒', '9 秒', '12 秒', '18 秒'], 0,
+        finishLevel
+      ));
+      body().lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }));
+  }
+},
+
+/* ---------- 第 2 关：峡谷回声（练习·相遇） ---------- */
+{
+  name: '峡谷回声', sub: '练习关 · 相遇问题', icon: '📣',
+  build() {
+    const tk = makeTrack(40, '🦊', '🐰', 10);
+    tk.setA(0); tk.setB(40);
+    tk.tag(0, '岩狐 · 每秒 4 米', '#C0392B');
+    tk.tag(40, '石兔 · 每秒 6 米', '#2471A3');
+
+    body().appendChild(guide(
+      `峡谷里喊一声，回声从对面弹回来。这次岩狐和石兔相距 <strong>40 米</strong>，同时相向出发。<br>
+       这关没有模拟器帮忙咯——用上一关学的「速度和」算算看！`
+    ));
+    body().appendChild(panel(tk.svg, '相距 40 米，相向而行'));
+    body().appendChild(question(
+      '🦊 每秒走 4 米，🐰 每秒走 6 米。几秒后他们相遇？',
+      ['4 秒', '5 秒', '10 秒', '20 秒'], 0,
+      finishLevel
+    ));
+    body().appendChild(actionRow(hintButton([
+      '提示一：相向而行，先算<strong>速度和</strong>——他们每秒一共靠近多少米？',
+      '提示二：速度和 = 4 + 6 = 10 米/秒。',
+      '提示三：相遇时间 = 路程 ÷ 速度和 = 40 ÷ 10 = ？'
+    ])));
+  }
+},
+
+/* ---------- 第 3 关：追及崖（教学·追及问题） ---------- */
+{
+  name: '追及崖', sub: '教学关 · 追及问题', icon: '⛰️', card: '速度差',
+  build() {
+    const tk = makeTrack(36, '🦊', '🐰', 6);
+    tk.setA(0); tk.setB(12);
+    tk.tag(0, '岩狐 · 每秒 5 米', '#C0392B');
+    tk.tag(12, '石兔 · 每秒 3 米（领先 12 米）', '#2471A3');
+
+    body().appendChild(guide(
+      `石兔偷拿了岩狐的松果，<strong>领先 12 米</strong>逃跑！两人朝<strong>同一个方向</strong>跑：🦊 每秒 5 米，🐰 每秒 3 米。<br>
+       按「追！」，盯紧他们之间的距离——这次每秒少多少？`
+    ));
+    const pn = panel(tk.svg, '同向而行：追的快，逃的慢');
+    const readout = document.createElement('div');
+    readout.className = 'area-readout';
+    readout.innerHTML = '准备追击……';
+    pn.appendChild(readout);
+    body().appendChild(pn);
+
+    const goBtn = document.createElement('button');
+    goBtn.className = 'btn-primary'; goBtn.textContent = '▶ 追！';
+    body().appendChild(actionRow(goBtn));
+
+    let first = true;
+    goBtn.addEventListener('click', () => {
+      goBtn.disabled = true;
+      simulate(6, t => {
+        tk.setA(5 * t); tk.setB(12 + 3 * t);
+        readout.innerHTML =
+          `时间 ${t.toFixed(1)} 秒 ｜ 🦊 在 ${Math.round(5 * t)} 米处 ｜ 🐰 在 ${Math.round(12 + 3 * t)} 米处 ｜ 还差 <span class="big">${Math.max(0, Math.round(12 - 2 * t))}</span> 米`;
+      }, () => {
+        goBtn.disabled = false;
+        if (!first) return;
+        first = false;
+        tk.star(30);
+        goBtn.textContent = '🔁 再追一遍';
+        body().appendChild(guide(
+          `抓到了！这次两人<strong>同方向</strong>跑，🦊 每秒只能追近 <strong>5 − 3 = 2 米</strong>——这叫「<strong>速度差</strong>」。<br>
+           追上的时间 = 领先的路程 ÷ 速度差 = 12 ÷ 2 = <strong>6 秒</strong>。<br>
+           记住口诀：<strong>相遇用速度和，追及用速度差</strong>。来试一题：`
+        ));
+        body().appendChild(question(
+          '🐰 这次领先 15 米，🦊 每秒跑 6 米，🐰 每秒跑 3 米，同向追击。🦊 几秒追上？',
+          ['3 秒', '5 秒', '9 秒', '15 秒'], 1,
+          finishLevel
+        ));
+        body().lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      });
+    });
+  }
+},
+
+/* ---------- 第 4 关：流水渡口（练习·流水行船） ---------- */
+{
+  name: '流水渡口', sub: '练习关 · 流水行船', icon: '🛶',
+  build() {
+    const W = 680, H = 200;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: 'img' });
+    el('rect', { x: 20, y: 70, width: W - 40, height: 80, rx: 12, fill: 'rgba(62,142,158,.3)', stroke: '#3E8E9E', 'stroke-width': 2 }, svg);
+    for (let i = 0; i < 5; i++) {
+      const ar = el('text', { x: 80 + i * 130, y: 142, 'font-size': 18, fill: '#3E8E9E', 'text-anchor': 'middle' }, svg);
+      ar.textContent = '〜→';
+    }
+    label(svg, W / 2, 175, '水流方向 → · 水速 2 千米/小时', { size: 14, fill: '#33707C' });
+    label(svg, 50, 50, '上游码头', { size: 14 });
+    label(svg, W - 60, 50, '下游码头', { size: 14 });
+    const boat = el('text', { x: 60, y: 118, 'font-size': 34, 'text-anchor': 'middle' }, svg);
+    boat.textContent = '🛶';
+
+    body().appendChild(guide(
+      `要渡过这条河谷急流啦！小船在<strong>静水</strong>里每小时能走 <strong>5 千米</strong>，水流速度是 <strong>2 千米/小时</strong>。<br>
+       先开船感受一下：顺水时水在<strong>推</strong>你，逆水时水在<strong>拖</strong>你。`
+    ));
+    const pn = panel(svg, '同一条船，顺水快、逆水慢');
+    const readout = document.createElement('div');
+    readout.className = 'area-readout';
+    readout.innerHTML = '船速（静水）5 ｜ 水速 2';
+    pn.appendChild(readout);
+    body().appendChild(pn);
+
+    const downBtn = document.createElement('button');
+    downBtn.className = 'btn-primary'; downBtn.textContent = '▶ 顺水开船';
+    const upBtn = document.createElement('button');
+    upBtn.className = 'btn-primary'; upBtn.textContent = '◀ 逆水开船';
+    body().appendChild(actionRow(downBtn, upBtn));
+
+    const sail = (dir) => {
+      downBtn.disabled = upBtn.disabled = true;
+      const from = dir > 0 ? 60 : W - 60, to = dir > 0 ? W - 60 : 60;
+      const speed = dir > 0 ? 7 : 3;
+      const dur = dir > 0 ? 2.2 : 5.1; // 同样的距离：顺水快，逆水慢
+      simulate(dur, t => {
+        boat.setAttribute('x', from + (to - from) * (t / dur));
+        readout.innerHTML = dir > 0
+          ? `顺水：船速 5 <b>+</b> 水速 2 = <span class="big">7</span> 千米/小时（水推着走，快！）`
+          : `逆水：船速 5 <b>−</b> 水速 2 = <span class="big">3</span> 千米/小时（顶着水走，慢！）`;
+      }, () => { downBtn.disabled = upBtn.disabled = false; });
+    };
+    downBtn.addEventListener('click', () => sail(1));
+    upBtn.addEventListener('click', () => sail(-1));
+
+    body().appendChild(question(
+      '上下游两个码头相距 21 千米。小船顺水开过去用了 3 小时，那么逆水开回来要几小时？',
+      ['3 小时', '5 小时', '7 小时', '无法确定'], 2,
+      finishLevel
+    ));
+    body().appendChild(actionRow(hintButton([
+      '提示一：顺水速度 = 船速 + 水速；逆水速度 = 船速 <strong>−</strong> 水速。',
+      '提示二：逆水速度 = 5 − 2 = 3 千米/小时。',
+      '提示三：时间 = 路程 ÷ 速度 = 21 ÷ 3 = ？'
+    ])));
+  }
+},
+
+/* ---------- 第 5 关：峡谷飞鹰（Boss·相遇综合） ---------- */
+{
+  name: '峡谷飞鹰', sub: 'BOSS 战 · 行程综合题', icon: '🦅', card: '徽章 · 风之羽',
+  winTitle: '驯服了峡谷飞鹰！',
+  build() {
+    const tk = makeTrack(60, '🦊', '🐰', 10);
+    tk.setA(0); tk.setB(60);
+    tk.tag(0, '岩狐 · 每秒 6 米', '#C0392B');
+    tk.tag(60, '石兔 · 每秒 4 米', '#2471A3');
+
+    const stage = document.createElement('div');
+    stage.className = 'boss-stage';
+    stage.innerHTML = `
+      <div class="boss-figure" id="boss-fig">🦅</div>
+      <div class="hp-bar"><div class="hp-fill" id="boss-hp"></div></div>
+      <div class="boss-step-label" id="boss-step">第 1 / 3 击</div>`;
+    body().appendChild(stage);
+
+    body().appendChild(guide(
+      `<strong>「想拿风之羽？先算清峡谷两端的距离！」</strong><br>
+       飞鹰出题：岩狐和石兔相距 <strong>60 米</strong>，同时<strong>相向</strong>出发，🦊 每秒 6 米、🐰 每秒 4 米。<br>
+       分三步打——每答对一步，削掉飞鹰三分之一的体力！`
+    ));
+    body().appendChild(panel(tk.svg, '相距 60 米，相向而行'));
+
+    const steps = [
+      { q: '第一击：他们俩的速度和是多少？', c: ['2 米/秒', '10 米/秒', '24 米/秒', '60 米/秒'], a: 1 },
+      { q: '第二击：出发后几秒相遇？', c: ['6 秒', '10 秒', '15 秒', '60 秒'], a: 0 },
+      { q: '最后一击：相遇的地点，离 🦊 的出发点有多远？', c: ['24 米', '30 米', '36 米', '60 米'], a: 2 }
+    ];
+    const hints = [
+      '提示一：相向而行——先求<strong>速度和</strong>：6 + 4 = ？',
+      '提示二：相遇时间 = 60 ÷ 速度和 = 60 ÷ 10 = ？',
+      '提示三：相遇时 🦊 自己走了「自己的速度 × 相遇时间」= 6 × 6 = ？'
+    ];
+
+    const qWrap = document.createElement('div');
+    body().appendChild(qWrap);
+    body().appendChild(actionRow(hintButton(hints)));
+
+    let step = 0;
+    const showStep = () => {
+      qWrap.innerHTML = '';
+      document.getElementById('boss-step').textContent = `第 ${step + 1} / 3 击`;
+      qWrap.appendChild(question(steps[step].q, steps[step].c, steps[step].a, () => {
+        const fig = document.getElementById('boss-fig');
+        fig.classList.remove('hit'); void fig.offsetWidth; fig.classList.add('hit');
+        document.getElementById('boss-hp').style.width = `${(2 - step) / 3 * 100}%`;
+        step++;
+        if (step < steps.length) setTimeout(showStep, 700);
+        else {
+          fig.textContent = '🪶';
+          /* 谢幕动画：两人跑向相遇点 */
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            simulate(6, t => { tk.setA(6 * t); tk.setB(60 - 4 * t); }, () => tk.star(36));
+          }
+          setTimeout(finishLevel, 1200);
+        }
+      }));
+      qWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    showStep();
+  }
+}
+];
+
+/* ============ 地图渲染（与第一章同构） ============ */
+const NODE_POS = [[90, 510], [320, 400], [100, 290], [320, 185], [210, 70]];
+function renderMap() {
+  const wrap = document.getElementById('map-path-wrap');
+  wrap.querySelectorAll('.map-node').forEach(n => n.remove());
+  LEVELS.forEach((lv, i) => {
+    const unlocked = i === 0 || (save.levels[i - 1]?.stars > 0);
+    const stars = save.levels[i]?.stars || 0;
+    const b = document.createElement('button');
+    b.className = 'map-node' + (i === LEVELS.length - 1 ? ' boss' : '') + (stars ? ' cleared' : '');
+    b.style.left = (NODE_POS[i][0] / 420 * 100) + '%';
+    b.style.top = (NODE_POS[i][1] / 560 * 100) + '%';
+    b.disabled = !unlocked;
+    b.setAttribute('aria-label', `第${i + 1}关 ${lv.name}${unlocked ? '' : '（未解锁）'}`);
+    b.innerHTML = `
+      <span class="n-icon">${unlocked ? lv.icon : '🔒'}</span>
+      <span class="n-name">${lv.name}</span>
+      <span class="n-stars">${stars ? '✦'.repeat(stars) : ''}</span>`;
+    b.addEventListener('click', () => enterLevel(i));
+    wrap.appendChild(b);
+  });
+  const deck = document.getElementById('deck-row');
+  deck.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    if (!lv.card) return;
+    const got = (save.levels[i]?.stars || 0) > 0;
+    const d = document.createElement('div');
+    d.className = 'skill-card' + (got ? '' : ' locked');
+    d.textContent = (got ? '🃏 ' : '❓ ') + (got ? lv.card : '？？？');
+    deck.appendChild(d);
+  });
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function enterLevel(idx) {
+  run = { idx, wrong: 0, hintsUsed: 0 };
+  const lv = LEVELS[idx];
+  document.getElementById('lv-title').textContent = `第${'一二三四五'[idx]}关 · ${lv.name}`;
+  document.getElementById('lv-sub').textContent = lv.sub;
+  body().innerHTML = '';
+  showScreen('screen-level');
+  setCoins(save.coins);
+  lv.build();
+}
+document.getElementById('btn-back').addEventListener('click', () => { renderMap(); showScreen('screen-map'); });
+document.getElementById('hint-close').addEventListener('click', () =>
+  document.getElementById('hint-mask').classList.remove('open'));
+document.getElementById('win-map').addEventListener('click', () => {
+  document.getElementById('win-mask').classList.remove('open');
+  renderMap(); showScreen('screen-map');
+});
+document.getElementById('win-next').addEventListener('click', () => {
+  document.getElementById('win-mask').classList.remove('open');
+  enterLevel(run.idx + 1);
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('确定要清空所有星星、金币和招式卡，重新开始冒险吗？')) {
+    save = { coins: 4, levels: {} }; persist(); setCoins(4); renderMap();
+  }
+});
+
+/* 峡谷飞尘 */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  for (let i = 0; i < 8; i++) {
+    const f = document.createElement('div');
+    f.className = 'ember-dot';
+    f.style.left = (5 + (i * 41) % 90) + '%';
+    f.style.top = (25 + (i * 29) % 65) + '%';
+    f.style.animationDelay = (i * 1.4) + 's';
+    f.style.animationDuration = (9 + (i % 4) * 2) + 's';
+    document.body.appendChild(f);
+  }
+}
+setCoins(save.coins);
+renderMap();
+</script>
+</body>
+</html>

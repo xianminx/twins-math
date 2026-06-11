@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数论王国 · 奥数大冒险</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --night-950: #0C0A1E;
+  --night-900: #100D24;
+  --night-700: #262050;
+  --royal-500: #4A4288;
+  --lilac-300: #9D8FE0;
+  --gold: #FFD862;
+  --gold-dim: #C9A33B;
+  --parchment: #F7EFD9;
+  --parchment-deep: #EDE2C4;
+  --ink: #2E2A20;
+  --bark: #6B4A2F;
+  --berry: #E4604E;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--night-950);
+  color: var(--parchment);
+  overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+.castle-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, #2A2354 0%, transparent 60%),
+    linear-gradient(180deg, #161232 0%, #100D24 55%, #0A0818 100%);
+}
+.castle-bg svg { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; }
+.star-dot {
+  position: fixed; width: 4px; height: 4px; border-radius: 50%;
+  background: #E8E0FF; box-shadow: 0 0 8px 2px rgba(232, 224, 255, .5);
+  z-index: 1; pointer-events: none;
+  animation: twinkle 5s ease-in-out infinite;
+}
+@keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  .star-dot { display: none; }
+  * { animation-duration: .01s !important; transition-duration: .01s !important; }
+}
+
+.screen { position: relative; z-index: 2; min-height: 100vh; display: none; }
+.screen.active { display: block; }
+
+#screen-map { padding: 28px 16px 60px; max-width: 560px; margin: 0 auto; }
+.lobby-row { margin-bottom: 10px; }
+.lobby-link {
+  display: inline-block; text-decoration: none;
+  background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.18);
+  color: var(--parchment); border-radius: 10px; padding: 8px 14px; font-size: 14px;
+}
+.map-header { text-align: center; margin-bottom: 6px; }
+.map-eyebrow { font-size: 13px; letter-spacing: .35em; color: var(--lilac-300); text-indent: .35em; margin-bottom: 10px; }
+.map-title {
+  font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif;
+  font-size: clamp(40px, 9vw, 56px); line-height: 1.1; font-weight: 400;
+  color: var(--gold);
+  text-shadow: 0 0 32px rgba(255, 216, 98, .35), 0 3px 0 rgba(0,0,0,.4);
+}
+.map-sub { color: #B5ABDE; font-size: 14px; margin-top: 8px; }
+.hud-coins {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: rgba(255, 216, 98, .12); border: 1.5px solid rgba(255, 216, 98, .4);
+  border-radius: 999px; padding: 6px 16px; margin-top: 16px;
+  font-weight: 700; color: var(--gold); font-size: 15px;
+}
+.map-path-wrap { position: relative; margin: 26px auto 0; max-width: 420px; }
+.map-path-svg { width: 100%; height: auto; display: block; }
+.map-node {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 78px; height: 78px; border-radius: 50%;
+  border: 3px solid var(--royal-500);
+  background: radial-gradient(circle at 35% 30%, #3A3370, #181440);
+  color: var(--parchment); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.map-node:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.08); }
+.map-node:disabled { cursor: not-allowed; filter: grayscale(.85) brightness(.6); }
+.map-node.boss { width: 96px; height: 96px; border-color: var(--gold-dim); }
+.map-node.cleared { border-color: var(--gold); box-shadow: 0 0 22px rgba(255,216,98,.35), 0 6px 18px rgba(0,0,0,.5); }
+.map-node .n-icon { font-size: 24px; line-height: 1; }
+.map-node.boss .n-icon { font-size: 32px; }
+.map-node .n-name { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 12px; margin-top: 2px; }
+.map-node .n-stars { font-size: 10px; letter-spacing: 1px; color: var(--gold); height: 12px; }
+.map-legend { text-align: center; margin-top: 30px; color: #8A7FBF; font-size: 13px; line-height: 1.9; }
+.deck-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.skill-card {
+  background: linear-gradient(160deg, #2F2860, #161040);
+  border: 1.5px solid var(--royal-500); border-radius: 10px;
+  padding: 8px 14px; font-size: 13px; color: var(--lilac-300);
+  display: flex; align-items: center; gap: 7px;
+}
+.skill-card.locked { opacity: .35; border-style: dashed; }
+.reset-link { background: none; border: none; color: #5F5694; font-size: 12px; text-decoration: underline; margin-top: 26px; }
+
+#screen-level { padding: 18px 14px 80px; max-width: 720px; margin: 0 auto; }
+.level-hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.btn-back {
+  background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.18);
+  color: var(--parchment); border-radius: 10px; padding: 8px 14px; font-size: 14px;
+}
+.level-title-box { text-align: center; flex: 1; min-width: 0; }
+.level-title { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 22px; color: var(--gold); }
+.level-sub { font-size: 12px; color: #9D8FE0; margin-top: 2px; }
+
+.guide-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.guide-avatar {
+  flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #E8E0FF, #9D8FE0 70%, #5F5694);
+  box-shadow: 0 0 20px rgba(157,143,224,.5);
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+  animation: bob 3.2s ease-in-out infinite;
+}
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.guide-bubble {
+  position: relative; background: var(--night-700); border: 1.5px solid #3A3370;
+  border-radius: 14px; border-top-left-radius: 4px; padding: 13px 16px;
+  font-size: 15px; line-height: 1.75; color: #ECE8F8; flex: 1;
+}
+.guide-bubble strong { color: var(--gold); }
+.guide-name { font-size: 11px; color: var(--lilac-300); letter-spacing: .2em; margin-bottom: 3px; }
+
+.puzzle-panel {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 21px, rgba(120,100,60,.07) 21px 22px),
+    repeating-linear-gradient(90deg, transparent 0 21px, rgba(120,100,60,.07) 21px 22px),
+    linear-gradient(168deg, var(--parchment), var(--parchment-deep));
+  border-radius: 16px; padding: 20px 16px;
+  box-shadow: 0 12px 36px rgba(0,0,0,.55), inset 0 0 0 1px rgba(120,100,60,.25);
+  color: var(--ink);
+}
+.puzzle-panel .svg-wrap { display: flex; justify-content: center; }
+.puzzle-panel svg { max-width: 100%; height: auto; touch-action: none; }
+.panel-caption { text-align: center; font-size: 13px; color: #7A6F55; margin-top: 8px; }
+.area-readout {
+  text-align: center; font-family: 'ZCOOL KuaiLe', sans-serif;
+  font-size: 19px; color: var(--bark); margin-top: 8px;
+}
+.area-readout .big { font-size: 28px; color: var(--berry); }
+
+/* 灯阵 */
+.lamp-grid { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 6px 0; }
+.lamp {
+  width: 58px; height: 58px; border-radius: 14px; font-size: 28px;
+  background: #FFF6DA; border: 2.5px solid #D9B860;
+  box-shadow: 0 0 16px rgba(255, 216, 98, .55);
+  transition: all .15s ease;
+}
+.lamp.off { background: #D8D2C2; border-color: #A89F88; box-shadow: none; filter: grayscale(1) brightness(.75); }
+.lamp.picked { outline: 3px dashed var(--berry); outline-offset: 3px; }
+
+/* 密码石门数字锁 */
+.digit-lock { display: flex; justify-content: center; gap: 14px; padding: 4px 0; }
+.digit-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.digit-btn {
+  width: 44px; height: 30px; border-radius: 8px; border: 2px solid #B89A5A;
+  background: #EFE3BE; color: #6B4A2F; font-size: 15px; font-weight: 700;
+}
+.digit-face {
+  width: 52px; height: 62px; border-radius: 10px;
+  background: #3A3142; color: #FFD862; border: 3px solid #6B5AA8;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 700; font-family: 'ZCOOL KuaiLe', sans-serif;
+}
+.rule-lights { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.rule-chip {
+  padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+  background: #DDD5C0; color: #8A8070; border: 2px solid #C2B797; transition: all .2s;
+}
+.rule-chip.on {
+  background: #3E8E5A; color: #FFF; border-color: #7FD89A;
+  box-shadow: 0 0 12px rgba(127, 216, 154, .5);
+}
+
+.question-box { margin-top: 18px; }
+.question-text {
+  font-size: 16.5px; font-weight: 500; line-height: 1.8; color: #F0EDFA;
+  background: rgba(255,255,255,.05); border-left: 3px solid var(--gold);
+  padding: 12px 16px; border-radius: 0 10px 10px 0;
+}
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+@media (max-width: 430px) { .choices { grid-template-columns: 1fr; } }
+.choice-btn {
+  background: linear-gradient(170deg, #2F2860, #181440);
+  border: 2px solid #4A4288; color: var(--parchment);
+  border-radius: 12px; padding: 14px 12px; font-size: 16px; font-weight: 700;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.choice-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--lilac-300); }
+.choice-btn:disabled { cursor: default; }
+.choice-btn.correct {
+  background: linear-gradient(170deg, #3E8E5A, #2A6B41); border-color: #7FD89A;
+  box-shadow: 0 0 18px rgba(127,216,154,.4);
+}
+.choice-btn.wrong {
+  background: linear-gradient(170deg, #6B3028, #4A1F1A); border-color: var(--berry);
+  animation: shake .4s ease;
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); }
+}
+.action-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+.btn-primary {
+  background: linear-gradient(170deg, #FFD862, #E8B43C);
+  border: none; color: #4A3408; border-radius: 12px;
+  padding: 13px 28px; font-size: 16px; font-weight: 700;
+  font-family: 'ZCOOL KuaiLe', sans-serif; letter-spacing: .08em;
+  box-shadow: 0 5px 0 #9C7420, 0 8px 20px rgba(0,0,0,.4);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C7420; }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+.btn-ghost {
+  background: rgba(255,255,255,.06); border: 1.5px dashed rgba(255,216,98,.5);
+  color: var(--gold); border-radius: 12px; padding: 12px 20px; font-size: 14.5px;
+}
+.btn-ghost:disabled { opacity: .4; cursor: not-allowed; }
+
+.boss-stage { text-align: center; margin-bottom: 14px; }
+.boss-figure { font-size: 64px; line-height: 1; display: inline-block; transition: transform .15s; }
+.boss-figure.hit { animation: bossHit .5s ease; }
+@keyframes bossHit {
+  0% { transform: translateX(0) rotate(0); filter: brightness(2); }
+  30% { transform: translateX(-10px) rotate(-6deg); }
+  60% { transform: translateX(8px) rotate(4deg); }
+  100% { transform: translateX(0); }
+}
+.hp-bar {
+  width: 240px; max-width: 80%; height: 16px; margin: 10px auto 0;
+  background: rgba(0,0,0,.5); border: 2px solid #4A4288; border-radius: 999px; overflow: hidden;
+}
+.hp-fill { height: 100%; background: linear-gradient(90deg, #7FD89A, #3E8E5A); width: 100%; transition: width .6s cubic-bezier(.2,.8,.3,1.2); }
+.boss-step-label { font-size: 12px; color: var(--gold-dim); letter-spacing: .25em; margin-top: 8px; }
+
+.modal-mask {
+  position: fixed; inset: 0; z-index: 50; display: none;
+  background: rgba(6, 4, 18, .8); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-mask.open { display: flex; }
+.modal {
+  background: linear-gradient(168deg, var(--parchment), var(--parchment-deep));
+  color: var(--ink); border-radius: 18px; padding: 26px 24px;
+  max-width: 420px; width: 100%; text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,.7);
+  animation: popIn .3s cubic-bezier(.2,.9,.3,1.3);
+}
+@keyframes popIn { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal h3 { font-family: 'ZCOOL KuaiLe', sans-serif; font-size: 24px; color: var(--bark); font-weight: 400; }
+.modal .stars-row { font-size: 38px; letter-spacing: 6px; margin: 12px 0 4px; }
+.modal .stars-row .dim { opacity: .22; }
+.modal p { font-size: 14.5px; line-height: 1.8; color: #5A5142; margin-top: 8px; }
+.modal .hint-text {
+  background: rgba(120,100,60,.1); border-radius: 10px; padding: 14px;
+  font-size: 15px; line-height: 1.8; color: var(--ink); margin-top: 12px; text-align: left;
+}
+.modal .card-unlock {
+  margin: 14px auto 0; display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(160deg, #2F2860, #161040); color: var(--gold);
+  border: 1.5px solid var(--gold-dim); border-radius: 12px;
+  padding: 10px 18px; font-size: 15px; font-family: 'ZCOOL KuaiLe', sans-serif;
+}
+.modal .action-row { margin-top: 20px; }
+.coin-note { color: #9C7420; font-weight: 700; font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="castle-bg" aria-hidden="true">
+  <svg viewBox="0 0 800 240" preserveAspectRatio="xMidYMax slice">
+    <g fill="#1C1740">
+      <rect x="60" y="120" width="60" height="120"/>
+      <path d="M55 120 L90 80 L125 120 Z"/>
+      <rect x="300" y="90" width="80" height="150"/>
+      <path d="M292 90 L340 40 L388 90 Z"/>
+      <rect x="600" y="130" width="55" height="110"/>
+      <path d="M595 130 L627 92 L660 130 Z"/>
+    </g>
+    <g fill="#13102E">
+      <rect x="150" y="150" width="120" height="90"/>
+      <rect x="160" y="135" width="14" height="15"/><rect x="190" y="135" width="14" height="15"/>
+      <rect x="220" y="135" width="14" height="15"/><rect x="250" y="135" width="14" height="15"/>
+      <rect x="420" y="140" width="140" height="100"/>
+      <rect x="430" y="125" width="15" height="15"/><rect x="462" y="125" width="15" height="15"/>
+      <rect x="494" y="125" width="15" height="15"/><rect x="526" y="125" width="15" height="15"/>
+      <rect x="690" y="160" width="110" height="80"/>
+    </g>
+    <g fill="#FFD862" opacity=".5">
+      <rect x="320" y="120" width="10" height="14" rx="4"/>
+      <rect x="350" y="150" width="10" height="14" rx="4"/>
+      <rect x="80" y="150" width="9" height="12" rx="4"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ================= 地图 ================= -->
+<section class="screen active" id="screen-map">
+  <div class="lobby-row"><a class="lobby-link" href="index.html">⌂ 返回大厅</a></div>
+  <header class="map-header">
+    <div class="map-eyebrow">奥数大冒险 · 第三章</div>
+    <h1 class="map-title">数论王国</h1>
+    <p class="map-sub">传说王宫地下的质数巨龙，守护着「王国之钥」。</p>
+    <div class="hud-coins">🪙 <span id="coin-count">0</span> 金币</div>
+  </header>
+
+  <div class="map-path-wrap" id="map-path-wrap">
+    <svg class="map-path-svg" viewBox="0 0 420 560" aria-hidden="true">
+      <path d="M 90 510 C 200 480, 320 460, 320 400 C 320 340, 110 350, 100 290
+               C 92 235, 310 250, 320 185 C 327 135, 220 120, 210 70"
+        fill="none" stroke="#3A3370" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 18"/>
+    </svg>
+  </div>
+
+  <div class="map-legend">
+    每关最多 ✦✦✦ ：通关 ✦ &nbsp;·&nbsp; 一次答对 ✦ &nbsp;·&nbsp; 不用提示 ✦<br>
+    答题赚金币，金币可以买提示卡
+  </div>
+
+  <div class="deck-row" id="deck-row"></div>
+  <div style="text-align:center"><button class="reset-link" id="btn-reset">重置进度</button></div>
+</section>
+
+<!-- ================= 关卡 ================= -->
+<section class="screen" id="screen-level">
+  <div class="level-hud">
+    <button class="btn-back" id="btn-back">← 地图</button>
+    <div class="level-title-box">
+      <div class="level-title" id="lv-title"></div>
+      <div class="level-sub" id="lv-sub"></div>
+    </div>
+    <div class="hud-coins" style="margin-top:0">🪙 <span class="coin-count-live">0</span></div>
+  </div>
+  <div id="level-body"></div>
+</section>
+
+<div class="modal-mask" id="hint-mask">
+  <div class="modal" role="dialog" aria-label="提示卡">
+    <h3>📜 提示卡</h3>
+    <div class="hint-text" id="hint-content"></div>
+    <div class="coin-note" id="hint-cost-note"></div>
+    <div class="action-row"><button class="btn-primary" id="hint-close">继续闯关</button></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="win-mask">
+  <div class="modal" role="dialog" aria-label="通关结算">
+    <h3 id="win-title">闯关成功！</h3>
+    <div class="stars-row" id="win-stars"></div>
+    <p id="win-desc"></p>
+    <div class="coin-note" id="win-coins"></div>
+    <div id="win-card"></div>
+    <div class="action-row">
+      <button class="btn-ghost" id="win-map">回到地图</button>
+      <button class="btn-primary" id="win-next">下一关 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============ 存档 ============ */
+const SAVE_KEY = 'kingdomSave_v1';
+const defaultSave = { coins: 4, levels: {} };
+let save = loadSave();
+function loadSave() {
+  try { return Object.assign({}, defaultSave, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
+  catch { return { ...defaultSave, levels: {} }; }
+}
+function persist() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+function setCoins(n) {
+  save.coins = Math.max(0, n); persist();
+  document.querySelectorAll('#coin-count, .coin-count-live').forEach(el => el.textContent = save.coins);
+}
+let run = null;
+
+/* ============ SVG 工具 ============ */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function label(svg, x, y, text, opts = {}) {
+  const t = el('text', {
+    x, y, 'text-anchor': opts.anchor || 'middle',
+    'font-size': opts.size || 15, fill: opts.fill || '#6B4A2F',
+    'font-weight': opts.weight || 700, 'font-family': "'Noto Sans SC', sans-serif"
+  }, svg);
+  t.textContent = text;
+  return t;
+}
+
+/* ============ 通用 UI ============ */
+const body = () => document.getElementById('level-body');
+function guide(html) {
+  const row = document.createElement('div');
+  row.className = 'guide-row';
+  row.innerHTML = `
+    <div class="guide-avatar" aria-hidden="true">🦉</div>
+    <div class="guide-bubble"><div class="guide-name">王国信使 · 夜书</div>${html}</div>`;
+  return row;
+}
+function panel(node, caption) {
+  const d = document.createElement('div');
+  d.className = 'puzzle-panel';
+  if (node instanceof SVGElement) {
+    const w = document.createElement('div');
+    w.className = 'svg-wrap'; w.appendChild(node); d.appendChild(w);
+  } else d.appendChild(node);
+  if (caption) {
+    const c = document.createElement('div');
+    c.className = 'panel-caption'; c.textContent = caption; d.appendChild(c);
+  }
+  return d;
+}
+function question(text, choices, correctIdx, onCorrect) {
+  const box = document.createElement('div');
+  box.className = 'question-box';
+  box.innerHTML = `<div class="question-text">${text}</div>`;
+  const grid = document.createElement('div');
+  grid.className = 'choices';
+  choices.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice-btn'; b.textContent = c;
+    b.addEventListener('click', () => {
+      if (i === correctIdx) {
+        b.classList.add('correct');
+        grid.querySelectorAll('button').forEach(x => x.disabled = true);
+        setTimeout(onCorrect, 650);
+      } else { run.wrong++; b.classList.add('wrong'); b.disabled = true; }
+    });
+    grid.appendChild(b);
+  });
+  box.appendChild(grid);
+  return box;
+}
+function hintButton(hints) {
+  const b = document.createElement('button');
+  b.className = 'btn-ghost';
+  const costOf = n => [1, 1, 2][n] ?? 2;
+  const refresh = () => {
+    const n = run.hintsUsed;
+    b.textContent = n >= hints.length ? '📜 提示卡已用完' : `📜 提示卡（${costOf(n)} 金币）`;
+    b.disabled = n >= hints.length;
+  };
+  b.addEventListener('click', () => {
+    const n = run.hintsUsed, cost = costOf(n);
+    const content = document.getElementById('hint-content');
+    const note = document.getElementById('hint-cost-note');
+    if (save.coins < cost) {
+      content.textContent = '金币不够啦——再想想，答对题就能赚金币！';
+      note.textContent = '';
+    } else {
+      setCoins(save.coins - cost);
+      run.hintsUsed++;
+      content.innerHTML = hints[n];
+      note.textContent = `已花费 ${cost} 金币 · 这关还剩 ${hints.length - run.hintsUsed} 张提示卡`;
+      refresh();
+    }
+    document.getElementById('hint-mask').classList.add('open');
+    document.getElementById('hint-close').focus();
+  });
+  refresh();
+  return b;
+}
+function actionRow(...nodes) {
+  const r = document.createElement('div');
+  r.className = 'action-row';
+  nodes.forEach(n => n && r.appendChild(n));
+  return r;
+}
+function finishLevel() {
+  const stars = 1 + (run.wrong === 0 ? 1 : 0) + (run.hintsUsed === 0 ? 1 : 0);
+  const prev = save.levels[run.idx]?.stars || 0;
+  save.levels[run.idx] = { stars: Math.max(prev, stars) };
+  const coinGain = stars * 2;
+  setCoins(save.coins + coinGain);
+  persist();
+  const lv = LEVELS[run.idx];
+  document.getElementById('win-title').textContent = lv.winTitle || '闯关成功！';
+  document.getElementById('win-stars').innerHTML =
+    [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'dim'}">✦</span>`).join('');
+  document.getElementById('win-desc').textContent =
+    (run.wrong === 0 ? '一次答对！' : `错了 ${run.wrong} 次，没关系，记住思路。`) +
+    (run.hintsUsed === 0 ? ' 而且没用提示，真厉害！' : '');
+  document.getElementById('win-coins').textContent = `获得 🪙 ${coinGain} 金币`;
+  document.getElementById('win-card').innerHTML =
+    lv.card ? `<div class="card-unlock">🃏 解锁招式卡 ——「${lv.card}」</div>` : '';
+  document.getElementById('win-next').style.display = run.idx < LEVELS.length - 1 ? '' : 'none';
+  document.getElementById('win-mask').classList.add('open');
+}
+
+/* ================================================================
+   关卡定义
+================================================================ */
+const LEVELS = [
+/* ---------- 第 1 关：奇偶城门（教学·奇偶性） ---------- */
+{
+  name: '奇偶城门', sub: '教学关 · 奇数与偶数', icon: '🚪', card: '奇偶眼',
+  build() {
+    const W = 600, H = 220;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: 'img' });
+    const stones = [];
+    const COLS = 7;
+    for (let i = 0; i < 13; i++) {
+      const cx = 80 + (i % COLS) * 74, cy = 60 + Math.floor(i / COLS) * 84;
+      const c = el('circle', { cx, cy, r: 26, fill: '#C9C2D8', stroke: '#8A7FBF', 'stroke-width': 3, style: 'transition: all .3s' }, svg);
+      stones.push({ c, cx, cy });
+    }
+    label(svg, W / 2, 205, '城门前有 13 块守门石', { size: 14, fill: '#5F5694' });
+
+    body().appendChild(guide(
+      `欢迎来到数论王国！城门只为「偶数」打开——守门石必须<strong>两块两块手拉手</strong>站好才行。<br>
+       帮它们结对试试，看看 13 块石头能不能正好配完？`
+    ));
+    body().appendChild(panel(svg));
+
+    const pairBtn = document.createElement('button');
+    pairBtn.className = 'btn-primary'; pairBtn.textContent = '🤝 两两结对';
+    body().appendChild(actionRow(pairBtn));
+
+    pairBtn.addEventListener('click', () => {
+      pairBtn.disabled = true;
+      const hues = ['#8FBF6F', '#6FB0BF', '#BF8F6F', '#BF6FB0', '#B0BF6F', '#6F8FBF'];
+      let k = 0;
+      const timer = setInterval(() => {
+        if (k < 6) {
+          const a = stones[2 * k], b = stones[2 * k + 1];
+          a.c.setAttribute('fill', hues[k]); b.c.setAttribute('fill', hues[k]);
+          el('line', { x1: a.cx, y1: a.cy, x2: b.cx, y2: b.cy, stroke: hues[k], 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .7 }, svg);
+          k++;
+        } else {
+          clearInterval(timer);
+          const last = stones[12];
+          last.c.setAttribute('fill', '#E4604E');
+          last.c.setAttribute('stroke', '#A33326');
+          label(svg, last.cx, last.cy - 38, '落单了！', { size: 15, fill: '#E4604E' });
+
+          body().appendChild(guide(
+            `13 块石头配来配去，总有 <strong>1 块落单</strong>——所以 13 是<strong>奇数</strong>！能正好配完的就是<strong>偶数</strong>。<br>
+             再记住一个魔法：<strong>奇数 + 奇数 = 偶数</strong>（两个落单的，凑成一对啦）；
+             偶数 + 偶数 = 偶数；奇数 + 偶数 = 奇数。<br>来考考你的「奇偶眼」：`
+          ));
+          body().appendChild(question(
+            '不用算出得数——17 + 25 + 38 的和是奇数还是偶数？',
+            ['奇数', '偶数', '一半一半', '必须算出来才知道'], 1,
+            finishLevel
+          ));
+          body().lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+      }, 320);
+    });
+  }
+},
+
+/* ---------- 第 2 关：灯阵谜题（练习·奇偶不变量） ---------- */
+{
+  name: '灯阵谜题', sub: '练习关 · 奇偶性的妙用', icon: '💡',
+  build() {
+    body().appendChild(guide(
+      `王宫大厅有 <strong>9 盏灯，全部亮着</strong>。守卫定下规矩：每次操作必须<strong>同时拨动两盏灯</strong>的开关（亮变灭、灭变亮）。<br>
+       目标：把灯<strong>全部关掉</strong>。先动手试试——点两盏灯，它们就一起翻转。`
+    ));
+
+    const wrap = document.createElement('div');
+    const grid = document.createElement('div');
+    grid.className = 'lamp-grid';
+    const lamps = [];
+    let picked = [];
+    let presses = 0;
+    const readout = document.createElement('div');
+    readout.className = 'area-readout';
+
+    const litCount = () => lamps.filter(l => l.on).length;
+    const refresh = () => {
+      const n = litCount();
+      readout.innerHTML = `已操作 ${presses} 次 ｜ 亮着 <span class="big">${n}</span> 盏 —— ${n % 2 ? '奇数' : '偶数'}！`;
+      if (presses >= 2) doneBtn.disabled = false;
+    };
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('button');
+      b.className = 'lamp'; b.textContent = '💡';
+      b.setAttribute('aria-label', `第${i + 1}盏灯`);
+      const lamp = { btn: b, on: true };
+      b.addEventListener('click', () => {
+        const pi = picked.indexOf(lamp);
+        if (pi >= 0) { picked.splice(pi, 1); b.classList.remove('picked'); return; }
+        picked.push(lamp); b.classList.add('picked');
+        if (picked.length === 2) {
+          picked.forEach(l => {
+            l.on = !l.on;
+            l.btn.classList.toggle('off', !l.on);
+            l.btn.textContent = l.on ? '💡' : '·';
+            l.btn.classList.remove('picked');
+          });
+          picked = []; presses++; refresh();
+        }
+      });
+      lamps.push(lamp);
+      grid.appendChild(b);
+    }
+    wrap.appendChild(grid);
+    wrap.appendChild(readout);
+    body().appendChild(panel(wrap, '点选两盏灯，它们会同时翻转'));
+
+    const doneBtn = document.createElement('button');
+    doneBtn.className = 'btn-primary';
+    doneBtn.textContent = '🤔 我发现规律了';
+    doneBtn.disabled = true;
+    body().appendChild(actionRow(doneBtn, hintButton([
+      '提示一：别光顾着按！盯住读数——<strong>亮着的灯的盏数</strong>，每次操作后是奇数还是偶数？',
+      '提示二：每次拨两盏，亮灯数只会 +2、−2 或不变——<strong>奇偶性永远不变</strong>！',
+      '提示三：开始是 9 盏（奇数），全关掉是 0 盏（偶数）。奇数能变成偶数吗？'
+    ])));
+    refresh();
+
+    doneBtn.addEventListener('click', () => {
+      doneBtn.remove();
+      body().appendChild(question(
+        '按规矩操作下去，能把 9 盏灯全部关掉吗？',
+        ['能，多按几次就行', '不能——亮着的灯永远是奇数盏', '正好按 9 次就能关完', '运气好就能'], 1,
+        finishLevel
+      ));
+      body().lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+  }
+},
+
+/* ---------- 第 3 关：密码石门（教学·整除特征） ---------- */
+{
+  name: '密码石门', sub: '教学关 · 整除的秘密', icon: '🔐', card: '整除密码',
+  build() {
+    body().appendChild(guide(
+      `地宫的<strong>密码石门</strong>！转动四个数字轮，门上的封印灯会告诉你：当前这个数能被 2、5、3、9 中的谁整除。<br>
+       <strong>不许列竖式</strong>——多转几下，看看封印灯什么时候亮，找出里面的规律！`
+    ));
+
+    const wrap = document.createElement('div');
+    const lock = document.createElement('div');
+    lock.className = 'digit-lock';
+    const digits = [1, 2, 3, 4];
+    const faces = [];
+    let spins = 0;
+
+    const chipsRow = document.createElement('div');
+    chipsRow.className = 'rule-lights';
+    const chips = {};
+    [['d2', '能被 2 整除'], ['d5', '能被 5 整除'], ['d3', '能被 3 整除'], ['d9', '能被 9 整除']].forEach(([k, t]) => {
+      const c = document.createElement('span');
+      c.className = 'rule-chip'; c.textContent = t;
+      chips[k] = c; chipsRow.appendChild(c);
+    });
+    const readout = document.createElement('div');
+    readout.className = 'area-readout';
+
+    const refresh = () => {
+      const num = digits[0] * 1000 + digits[1] * 100 + digits[2] * 10 + digits[3];
+      const s = digits.reduce((a, b) => a + b, 0);
+      chips.d2.classList.toggle('on', num % 2 === 0);
+      chips.d5.classList.toggle('on', num % 5 === 0);
+      chips.d3.classList.toggle('on', num % 3 === 0);
+      chips.d9.classList.toggle('on', num % 9 === 0);
+      readout.innerHTML = `当前数字 <span class="big">${num}</span> ｜ 数字和 = ${digits.join(' + ')} = <b>${s}</b>`;
+      if (spins >= 3) doneBtn.disabled = false;
+    };
+
+    digits.forEach((d, i) => {
+      const col = document.createElement('div');
+      col.className = 'digit-col';
+      const up = document.createElement('button');
+      up.className = 'digit-btn'; up.textContent = '▲';
+      up.setAttribute('aria-label', `第${i + 1}位加一`);
+      const face = document.createElement('div');
+      face.className = 'digit-face'; face.textContent = d;
+      const down = document.createElement('button');
+      down.className = 'digit-btn'; down.textContent = '▼';
+      down.setAttribute('aria-label', `第${i + 1}位减一`);
+      up.addEventListener('click', () => { digits[i] = (digits[i] + 1) % 10; face.textContent = digits[i]; spins++; refresh(); });
+      down.addEventListener('click', () => { digits[i] = (digits[i] + 9) % 10; face.textContent = digits[i]; spins++; refresh(); });
+      col.append(up, face, down);
+      faces.push(face);
+      lock.appendChild(col);
+    });
+    wrap.appendChild(lock);
+    wrap.appendChild(chipsRow);
+    wrap.appendChild(readout);
+    body().appendChild(panel(wrap, '转动数字轮，观察封印灯'));
+
+    const doneBtn = document.createElement('button');
+    doneBtn.className = 'btn-primary';
+    doneBtn.textContent = '先转 3 下试试';
+    doneBtn.disabled = true;
+    body().appendChild(actionRow(doneBtn));
+    refresh();
+    const obs = setInterval(() => { if (spins >= 3) { doneBtn.textContent = '🔍 我看出门道了！'; clearInterval(obs); } }, 300);
+
+    doneBtn.addEventListener('click', () => {
+      doneBtn.remove();
+      body().appendChild(guide(
+        `这就是「<strong>整除密码</strong>」四句口诀：<br>
+         ① 个位是 0、2、4、6、8 → 能被 <strong>2</strong> 整除；② 个位是 0 或 5 → 能被 <strong>5</strong> 整除；<br>
+         ③ <strong>数字和</strong>是 3 的倍数 → 能被 <strong>3</strong> 整除；④ 数字和是 9 的倍数 → 能被 <strong>9</strong> 整除。<br>
+         看个位管 2 和 5，看数字和管 3 和 9。开门题来了：`
+      ));
+      body().appendChild(question(
+        '不用做除法——下面哪个数能被 3 整除？',
+        ['134', '235', '372', '451'], 2,
+        finishLevel
+      ));
+      body().lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
+  }
+},
+
+/* ---------- 第 4 关：缺角石碑（练习·整除特征） ---------- */
+{
+  name: '缺角石碑', sub: '练习关 · 整除密码', icon: '🗿',
+  build() {
+    const W = 500, H = 220;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, role: 'img' });
+    el('path', { d: 'M110 40 L390 40 L405 200 L95 200 Z', fill: '#C9C2D8', stroke: '#8A7FBF', 'stroke-width': 4 }, svg);
+    ['5', '2', '', '8'].forEach((ch, i) => {
+      const x = 160 + i * 62;
+      if (ch) label(svg, x, 135, ch, { size: 52, fill: '#3A3142' });
+      else {
+        el('rect', { x: x - 24, y: 92, width: 48, height: 58, rx: 8, fill: '#F7EFD9', stroke: '#E4604E', 'stroke-width': 3, 'stroke-dasharray': '7 5' }, svg);
+        label(svg, x, 135, '?', { size: 40, fill: '#E4604E' });
+      }
+    });
+    label(svg, W / 2, 30, '古老的石碑缺了一角……', { size: 14, fill: '#5F5694' });
+
+    body().appendChild(guide(
+      `这块石碑刻着一个四位数 <strong>5 2 □ 8</strong>，可惜第三个数字风化掉了。<br>
+       碑文记载：这个数<strong>能被 9 整除</strong>。用上一关的「整除密码」，把它找回来！`
+    ));
+    body().appendChild(panel(svg));
+    body().appendChild(question(
+      '缺掉的数字是几？',
+      ['1', '3', '6', '9'], 1,
+      finishLevel
+    ));
+    body().appendChild(actionRow(hintButton([
+      '提示一：能被 9 整除的数，它的<strong>数字和</strong>一定是 9 的倍数（9、18、27……）。',
+      '提示二：已知的三个数字加起来：5 + 2 + 8 = 15。',
+      '提示三：15 + □ 要变成 9 的倍数，最近的是 18。□ = 18 − 15 = ？'
+    ])));
+  }
+},
+
+/* ---------- 第 5 关：质数巨龙（Boss·质数与分解） ---------- */
+{
+  name: '质数巨龙', sub: 'BOSS 战 · 质数与合数', icon: '🐉', card: '徽章 · 王国之钥',
+  winTitle: '击败了质数巨龙！',
+  build() {
+    const stage = document.createElement('div');
+    stage.className = 'boss-stage';
+    stage.innerHTML = `
+      <div class="boss-figure" id="boss-fig">🐉</div>
+      <div class="hp-bar"><div class="hp-fill" id="boss-hp"></div></div>
+      <div class="boss-step-label" id="boss-step">第 1 / 3 击</div>`;
+    body().appendChild(stage);
+
+    body().appendChild(guide(
+      `<strong>「吼——质数是只有 1 和它自己两个因数的数。我的鳞片全是合数伪装的，你看得穿吗？」</strong><br>
+       小知识：质数像<strong>拆不开的金币</strong>，合数都能拆成几个质数相乘。分三步斩落巨龙！`
+    ));
+
+    const steps = [
+      { q: '第一击：下面四个数里，只有一个是真正的质数，其它都是合数伪装的。是哪个？', c: ['51', '57', '53', '87'], a: 2 },
+      { q: '第二击：龙鳞上写着 91。它是质数吗？', c: ['是质数', '不是，91 = 7 × 13', '不是，91 = 3 × 27', '看不出来'], a: 1 },
+      { q: '最后一击：巨龙的命门密码 = 把 30 分解质因数后，所有质数之和。密码是多少？', c: ['10', '15', '30', '235'], a: 0 }
+    ];
+    const hints = [
+      '提示一：用「整除密码」！51、57、87 的数字和分别是 6、12、15——都是 3 的倍数，所以都能被 3 整除，全是合数！',
+      '提示二：91 试试除以 7：7 × 13 = 91。看起来像质数的数，要先试除 7、11、13。',
+      '提示三：30 = 2 × 15 = 2 × 3 × 5。三个质数加起来是多少？'
+    ];
+
+    const qWrap = document.createElement('div');
+    body().appendChild(qWrap);
+    body().appendChild(actionRow(hintButton(hints)));
+
+    let step = 0;
+    const showStep = () => {
+      qWrap.innerHTML = '';
+      document.getElementById('boss-step').textContent = `第 ${step + 1} / 3 击`;
+      qWrap.appendChild(question(steps[step].q, steps[step].c, steps[step].a, () => {
+        const fig = document.getElementById('boss-fig');
+        fig.classList.remove('hit'); void fig.offsetWidth; fig.classList.add('hit');
+        document.getElementById('boss-hp').style.width = `${(2 - step) / 3 * 100}%`;
+        step++;
+        if (step < steps.length) setTimeout(showStep, 700);
+        else { fig.textContent = '🗝️'; setTimeout(finishLevel, 900); }
+      }));
+      qWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    showStep();
+  }
+}
+];
+
+/* ============ 地图渲染 ============ */
+const NODE_POS = [[90, 510], [320, 400], [100, 290], [320, 185], [210, 70]];
+function renderMap() {
+  const wrap = document.getElementById('map-path-wrap');
+  wrap.querySelectorAll('.map-node').forEach(n => n.remove());
+  LEVELS.forEach((lv, i) => {
+    const unlocked = i === 0 || (save.levels[i - 1]?.stars > 0);
+    const stars = save.levels[i]?.stars || 0;
+    const b = document.createElement('button');
+    b.className = 'map-node' + (i === LEVELS.length - 1 ? ' boss' : '') + (stars ? ' cleared' : '');
+    b.style.left = (NODE_POS[i][0] / 420 * 100) + '%';
+    b.style.top = (NODE_POS[i][1] / 560 * 100) + '%';
+    b.disabled = !unlocked;
+    b.setAttribute('aria-label', `第${i + 1}关 ${lv.name}${unlocked ? '' : '（未解锁）'}`);
+    b.innerHTML = `
+      <span class="n-icon">${unlocked ? lv.icon : '🔒'}</span>
+      <span class="n-name">${lv.name}</span>
+      <span class="n-stars">${stars ? '✦'.repeat(stars) : ''}</span>`;
+    b.addEventListener('click', () => enterLevel(i));
+    wrap.appendChild(b);
+  });
+  const deck = document.getElementById('deck-row');
+  deck.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    if (!lv.card) return;
+    const got = (save.levels[i]?.stars || 0) > 0;
+    const d = document.createElement('div');
+    d.className = 'skill-card' + (got ? '' : ' locked');
+    d.textContent = (got ? '🃏 ' : '❓ ') + (got ? lv.card : '？？？');
+    deck.appendChild(d);
+  });
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function enterLevel(idx) {
+  run = { idx, wrong: 0, hintsUsed: 0 };
+  const lv = LEVELS[idx];
+  document.getElementById('lv-title').textContent = `第${'一二三四五'[idx]}关 · ${lv.name}`;
+  document.getElementById('lv-sub').textContent = lv.sub;
+  body().innerHTML = '';
+  showScreen('screen-level');
+  setCoins(save.coins);
+  lv.build();
+}
+document.getElementById('btn-back').addEventListener('click', () => { renderMap(); showScreen('screen-map'); });
+document.getElementById('hint-close').addEventListener('click', () =>
+  document.getElementById('hint-mask').classList.remove('open'));
+document.getElementById('win-map').addEventListener('click', () => {
+  document.getElementById('win-mask').classList.remove('open');
+  renderMap(); showScreen('screen-map');
+});
+document.getElementById('win-next').addEventListener('click', () => {
+  document.getElementById('win-mask').classList.remove('open');
+  enterLevel(run.idx + 1);
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('确定要清空所有星星、金币和招式卡，重新开始冒险吗？')) {
+    save = { coins: 4, levels: {} }; persist(); setCoins(4); renderMap();
+  }
+});
+
+/* 夜空星星 */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  for (let i = 0; i < 14; i++) {
+    const f = document.createElement('div');
+    f.className = 'star-dot';
+    f.style.left = (3 + (i * 31) % 94) + '%';
+    f.style.top = (4 + (i * 17) % 50) + '%';
+    f.style.animationDelay = (i * 0.7) + 's';
+    f.style.animationDuration = (4 + (i % 3) * 1.5) + 's';
+    document.body.appendChild(f);
+  }
+}
+setCoins(save.coins);
+renderMap();
+</script>
+</body>
+</html>
